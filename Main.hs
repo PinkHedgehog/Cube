@@ -1,40 +1,42 @@
-{-# LANGUAGE OverloadedStrings #-}
-module Main where
-
-import Solve
-import System.Exit
-import Cube
+import Data.Array.Unboxed (elems)
+import Cube2x2.Solve
+import Cube2x2.Cube
+import Helpers ((|>))
 import System.Environment (getArgs)
-import qualified Data.ByteString as B
-import Data.Array.Unboxed
-import Data.Word (Word8)
-import Control.Monad (when, unless)
+import Data.Char
+import Data.List
+import Data.IORef (newIORef, readIORef, writeIORef)
+import Control.Monad (when)
+
+readCubeGeneric :: String -> Cube
+readCubeGeneric cubeStr
+    | and ( map (\c -> toUpper c `elem` "ULBDFR ") cubeStr) && length (words cubeStr) == 8 = letterRepr2Cube cubeStr
+    | and ( map (\c -> isDigit c || isSpace c) cubeStr) && length (words cubeStr) == 8 = readCube cubeStr
+    | otherwise = error $ "Failed to parse cube: " ++ cubeStr
 
 main = do
-    s <- fmap getCube getLine
-    when (not . checkCube $ s) $ do
-        die "Wrong cube!"
-    args <- fmap (map read) getArgs
-    --let t = Cube $ listArray (1, 8) $ case (length s) of
-    --        8 -> s
-    --        _ -> [80, 21, 10, 72, 40, 61, 31, 51]
-    when (null args || head args == 0) $ do
-        putStr . show $ s
-        putStrLn ""
-        orient s 5 "R"
-    when (length args > 1) $ do
-            --let odds = ["", "R", "UR", "RUR", "URUR", "RURUR", "URURUR", "RURURUR", "URURURUR", "RURURURUR", "URURURURUR", "RURURURURUR"]
-             --   bstr = odds !! (args !! 1 :: Int)
-        orient s (fromIntegral $ args !! 1) "R"
-    {-
-    unless (null args || head args == 0) $ do
-        putStr . show $ s
-        putStrLn ""
-        if (length args > 2) 
-            then 
-                --solve2 s (fromIntegral $ args !! 1) (fromIntegral $ args !! 2)
-                intct s sixes thrs
-            else
-                solve2 s 1 6
-    -}
-        putStrLn "kek"
+    putStrLn "Currently solving cube 2x2 only!"
+    table <- loadTable
+    cubeStr <- head <$> getArgs
+    let cube = readCubeGeneric cubeStr
+    solutionRef <- newIORef ""
+    if cube == initCube then
+        writeIORef solutionRef "already done!"
+    else do
+        putStrLn "Solving..."
+        let [o, p] = map (\f -> fromIntegral . f $ cube) [encodeOrientation, encodePermutation]
+            solution = solve tableOfTurnsO tableOfTurnsP table (o * 5040 + p)
+        putStrLn $ "State: " ++ show [o, p]       
+        writeIORef solutionRef $ decodeTurns solution
+    solution <- readIORef solutionRef
+    if solution /= "" then
+        putStrLn $ "solution: " ++ solution
+    else
+        putStrLn $ "Failed to solve the cube! The state was: " ++ cubeStr
+    
+    
+                
+
+
+
+    
