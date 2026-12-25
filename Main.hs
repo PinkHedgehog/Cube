@@ -33,10 +33,4 @@ main = do
         putStrLn $ "solution: " ++ solution
     else
         putStrLn $ "Failed to solve the cube! The state was: " ++ cubeStr
-    
-    
-                
 
-
-
-    
